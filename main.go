@@ -129,10 +129,11 @@ func normalizeListenAddr(addr string) string {
 }
 
 func runServer(database *db.Database, port string) {
+	registry := prometheus.NewRegistry()
 	collector := metrics.NewCollector(database)
-	prometheus.MustRegister(collector)
+	registry.MustRegister(collector)
 
-	http.Handle("/metrics", promhttp.Handler())
+	http.Handle("/metrics", promhttp.HandlerFor(registry, promhttp.HandlerOpts{}))
 
 	addr := normalizeListenAddr(port)
 	fmt.Printf("serving metrics on %s/metrics\n", addr)
