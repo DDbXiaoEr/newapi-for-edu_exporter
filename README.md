@@ -16,8 +16,11 @@
 ## 快速开始
 
 ```bash
-# 编译
+# 编译（当前平台）
 make build
+
+# 交叉编译 Linux amd64 / arm64
+make build-linux
 
 # 文件导出模式（PostgreSQL + 可选 ClickHouse）
 ./bin/newapi-exporter -out output -format json
@@ -143,10 +146,13 @@ Dashboard：http://localhost:3001/d/newapi-overview/newapi-overview
 ## 开发
 
 ```bash
-make build    # 编译到 bin/newapi-exporter
-make test     # 运行测试
-make lint     # 代码检查 (go vet)
-make clean    # 清理构建产物和输出目录
+make build              # 编译到 bin/newapi-exporter
+make build-linux        # 交叉编译 Linux amd64 + arm64
+make build-linux-amd64  # bin/newapi-exporter-linux-amd64
+make build-linux-arm64  # bin/newapi-exporter-linux-arm64
+make test               # 运行测试
+make lint               # 代码检查 (go vet)
+make clean              # 清理构建产物和输出目录
 ```
 
 ## 依赖

@@ -1,4 +1,4 @@
-.PHONY: build run clean test
+.PHONY: build build-linux build-linux-amd64 build-linux-arm64 run clean test lint
 
 BINARY_NAME=newapi-exporter
 BUILD_DIR=bin
@@ -13,6 +13,14 @@ LDFLAGS = -s -w \
 
 build:
 	go build -ldflags="$(LDFLAGS)" -o $(BUILD_DIR)/$(BINARY_NAME) .
+
+build-linux: build-linux-amd64 build-linux-arm64
+
+build-linux-amd64:
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="$(LDFLAGS)" -o $(BUILD_DIR)/$(BINARY_NAME)-linux-amd64 .
+
+build-linux-arm64:
+	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="$(LDFLAGS)" -o $(BUILD_DIR)/$(BINARY_NAME)-linux-arm64 .
 
 run: build
 	./$(BUILD_DIR)/$(BINARY_NAME)

@@ -23,6 +23,7 @@ Reads users / tokens / quota_data from PostgreSQL (or MySQL). Request logs may b
 
 ```bash
 make build
+make build-linux   # Linux amd64 + arm64 -> bin/newapi-exporter-linux-{amd64,arm64}
 ./bin/newapi-exporter -out output -format json
 ./bin/newapi-exporter -serve 9090
 ```

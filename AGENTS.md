@@ -62,7 +62,7 @@ go run . -serve 9090
 | `-config` | `config.yaml` | Path to YAML configuration file (current directory) |
 | `-out` | `output` | Output directory (file export mode) |
 | `-format` | `json` | Output format: `json` or `csv` |
-| `-serve` | (none) | Start Prometheus HTTP server on port |
+| `-serve` | (none) | Start Prometheus HTTP server on port or host:port (e.g. `9090` or `127.0.0.1:9090`) |
 
 **Configuration file (`config.yaml`):**
 ```yaml
@@ -121,10 +121,13 @@ When running with `-serve`, exposes at `/metrics`:
 ## Development
 
 ```bash
-make build    # Build binary to bin/newapi-exporter
-make test     # Run tests
-make lint     # Run go vet
-make clean    # Remove bin/ and output/
+make build              # Build binary to bin/newapi-exporter
+make build-linux        # Cross-compile Linux amd64 + arm64
+make build-linux-amd64  # bin/newapi-exporter-linux-amd64
+make build-linux-arm64  # bin/newapi-exporter-linux-arm64
+make test               # Run tests
+make lint               # Run go vet
+make clean              # Remove bin/ and output/
 ```
 
 ## Dependencies

@@ -4,8 +4,10 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -32,7 +34,7 @@ Flags:
   -config string    Path to YAML configuration file (default: ./config.yaml)
   -out string       Output directory for file export (default: "output")
   -format string    Output format: json or csv (default: json)
-  -serve string     Start Prometheus HTTP server on :port
+  -serve string     Start Prometheus HTTP server on port or host:port (e.g. 9090 or 127.0.0.1:9090)
   -version          Print version and exit
   -help             Print help and exit
 
@@ -45,7 +47,7 @@ func main() {
 	configPath := flag.String("config", "config.yaml", "path to YAML configuration file")
 	outputDir := flag.String("out", "output", "output directory")
 	outputFormat := flag.String("format", "", "output format (json/csv)")
-	servePort := flag.String("serve", "", "start prometheus HTTP server on :port")
+	servePort := flag.String("serve", "", "start prometheus HTTP server on port or host:port")
 	version := flag.Bool("version", false, "print version and exit")
 	help := flag.Bool("help", false, "print help and exit")
 
@@ -112,13 +114,27 @@ func main() {
 	}
 }
 
+func normalizeListenAddr(addr string) string {
+	addr = strings.TrimSpace(addr)
+	if addr == "" {
+		return ""
+	}
+	if _, _, err := net.SplitHostPort(addr); err == nil {
+		return addr
+	}
+	if !strings.Contains(addr, ":") {
+		return ":" + addr
+	}
+	return addr
+}
+
 func runServer(database *db.Database, port string) {
 	collector := metrics.NewCollector(database)
 	prometheus.MustRegister(collector)
 
 	http.Handle("/metrics", promhttp.Handler())
 
-	addr := ":" + port
+	addr := normalizeListenAddr(port)
 	fmt.Printf("serving metrics on %s/metrics\n", addr)
 	log.Fatal(http.ListenAndServe(addr, nil))
 }
