@@ -124,6 +124,14 @@ docker compose up -d
 
 Dashboard：http://localhost:3001/d/newapi-overview/newapi-overview
 
+![Grafana Dashboard](newapi-grafana-dashboard.png)
+
+![Grafana Dashboard（下半部分）](newapi-grafana-dashboard-bottom.png)
+
+![Grafana Overview](grafana-overview.png)
+
+![渠道 Token TPS](grafana-channel-tps.png)
+
 ## 导出文件
 
 文件导出模式会在输出目录生成以下文件：
