@@ -26,8 +26,7 @@ Primary data lives in PostgreSQL (or MySQL). Request/consume logs may live in Cl
 ├── metrics/
 │   └── collector.go     # Prometheus collector (gauge metrics)
 ├── Makefile             # Build / test / lint targets
-├── prometheus.yml       # Demo Prometheus scrape config
-└── databasetable.md     # Database schema documentation
+└── prometheus.yml       # Demo Prometheus scrape config
 ```
 
 ## Database
@@ -41,8 +40,6 @@ Primary data lives in PostgreSQL (or MySQL). Request/consume logs may live in Cl
 **Log database** (optional ClickHouse via `clickhouse_dsn` / `LOG_SQL_DSN`):
 
 - **logs** - Consume/audit-style request logs: `prompt_tokens`, `completion_tokens`, `quota`, `model_name`, `username`, `request_id`
-
-See `databasetable.md` for full schema.
 
 ## Usage
 

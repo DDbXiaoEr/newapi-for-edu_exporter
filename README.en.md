@@ -61,16 +61,6 @@ ClickHouse consume logs (`prompt_tokens`, `completion_tokens`, `quota`, ...).
 - Total tokens / requests from `quota_data`
 - Optional token TPS / per-channel TPS / tokens / quota from ClickHouse
 
-## Screenshots
-
-![Grafana Dashboard](newapi-grafana-dashboard.png)
-
-![Grafana Dashboard (bottom)](newapi-grafana-dashboard-bottom.png)
-
-![Grafana Overview](grafana-overview.png)
-
-![Channel Token TPS](grafana-channel-tps.png)
-
 ## License
 
 MIT License

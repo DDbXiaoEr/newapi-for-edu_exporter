@@ -17,8 +17,9 @@ output/
 *.sqlite
 *.sqlite3
 
-# Documentation files
-databasetable.md
+# Local config
+config.yaml
+config.yml
 
 # Test binary, built with `go test -c`
 *.test
