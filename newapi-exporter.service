@@ -1,0 +1,26 @@
+[Unit]
+Description=New API Prometheus Exporter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=newapi-exporter
+Group=newapi-exporter
+WorkingDirectory=/opt/newapi-exporter
+ExecStart=/opt/newapi-exporter/newapi-exporter -config /etc/newapi-exporter/config.yaml -serve 127.0.0.1:9090
+Restart=on-failure
+RestartSec=5s
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
