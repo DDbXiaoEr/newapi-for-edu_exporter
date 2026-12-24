@@ -33,6 +33,8 @@ make build-linux
 
 数据库连接通过配置文件指定（默认当前目录 `config.yaml`，其次 `config.yml`），也可以通过环境变量覆盖。兼容 new-api 的 `SQL_DSN` / `LOG_SQL_DSN`。
 
+也可以直接用浏览器打开单文件页面 `config-generator.html`，通过表单生成并下载 `config.yaml`（无需联网或安装依赖）。
+
 ### 配置文件 (`config.yaml`)
 
 ```yaml

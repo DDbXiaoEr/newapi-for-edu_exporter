@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>newapi_exporter 配置生成器</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23122033'/%3E%3Crect x='7' y='7' width='18' height='18' fill='%232153e6'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --paper: #eef2f5;
+    --ink: #122033;
+    --muted: #5a6b7d;
+    --line: #c3cfd9;
+    --field: #ffffff;
+    --accent: #2153e6;
+    --accent-soft: rgba(33, 83, 230, 0.22);
+    --danger: #b83a25;
+    --ok: #0d7a5f;
+    --navy: #0c1a2b;
+    --navy-top: #0a1626;
+    --navy-line: #233a55;
+    --code-text: #dce8f2;
+    --code-key: #7fc8ff;
+    --code-str: #ffd08a;
+    --code-comment: #6e8296;
+    --code-gutter: #4c637a;
+    --sans: "Avenir Next", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --radius: 5px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(rgba(18, 32, 51, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(18, 32, 51, 0.045) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  button, input, select { font: inherit; color: inherit; }
+
+  button { cursor: pointer; }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .page {
+    width: min(1240px, 100%);
+    margin: 0 auto;
+    padding: 0 24px 56px;
+  }
+
+  /* ---------- Header ---------- */
+  .masthead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 32px;
+    padding: 40px 0 24px;
+  }
+
+  .masthead h1 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 10px;
+    font-size: clamp(26px, 3.6vw, 38px);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    font-weight: 700;
+  }
+
+  .title-mark {
+    flex: none;
+    width: 14px;
+    height: 28px;
+    background: var(--accent);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  .masthead p {
+    max-width: 66ch;
+    margin: 0;
+    color: var(--muted);
+    font-size: 14.5px;
+    line-height: 1.7;
+  }
+
+  .masthead p code,
+  .inline-code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+    background: rgba(18, 32, 51, 0.07);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  .priority {
+    flex: none;
+    border: 1.5px solid var(--line);
+    background: rgba(255, 255, 255, 0.65);
+    padding: 8px 12px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.5;
+    max-width: 280px;
+  }
+
+  .priority strong { color: var(--ink); font-weight: 600; }
+
+  /* ---------- Layout ---------- */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 28px;
+    align-items: start;
+  }
+
+  /* ---------- Form sheet ---------- */
+  .sheet {
+    background: #fff;
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: 8px 8px 0 rgba(18, 32, 51, 0.09);
+    overflow: hidden;
+  }
+
+  .form-section {
+    padding: 22px 24px 24px;
+  }
+
+  .form-section + .form-section {
+    border-top: 1.5px dashed var(--line);
+  }
+
+  .section-head {
+    margin-bottom: 16px;
+  }
+
+  .section-head h2 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .section-head p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+  }
+
+  .grid-2 .span-2 { grid-column: 1 / -1; }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .field-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    padding: 0;
+  }
+
+  .field-label .optional {
+    font-weight: 400;
+    color: var(--muted);
+    font-size: 12px;
+    margin-left: 4px;
+  }
+
+  .input, .select {
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    border: 1.5px solid var(--line);
+    border-radius: 4px;
+    background: var(--field);
+    color: var(--ink);
+    font-size: 14px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .input::placeholder { color: #94a4b4; }
+
+  .input:hover, .select:hover { border-color: #94a8ba; }
+
+  .input:focus, .select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .input[aria-invalid="true"], .select[aria-invalid="true"] {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(184, 58, 37, 0.13);
+  }
+
+  .select {
+    appearance: none;
+    padding-right: 34px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%235a6b7d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+
+  .input-wrap {
+    position: relative;
+    display: flex;
+  }
+
+  .input-wrap .input { padding-right: 58px; }
+
+  .reveal-btn {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 30px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .reveal-btn:hover { color: var(--ink); background: rgba(18, 32, 51, 0.06); }
+
+  .hint {
+    margin: -2px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .field-error {
+    margin: 0;
+    min-height: 0;
+    font-size: 12px;
+    color: var(--danger);
+    line-height: 1.4;
+  }
+
+  .field-error:empty { display: none; }
+
+  /* ---------- Segmented radios ---------- */
+  .field-group {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  .field-group > legend {
+    margin-bottom: 6px;
+    padding: 0;
+  }
+
+  .segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border: 1.5px solid var(--line);
+    border-radius: 5px;
+    background: #f4f7f9;
+  }
+
+  .segmented label {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .segmented input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+  }
+
+  .segmented span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 4px 14px;
+    border-radius: 3px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--muted);
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .segmented label:hover span { color: var(--ink); }
+
+  .segmented input:checked + span {
+    background: var(--ink);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .segmented input:focus-visible + span {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .segmented.small span {
+    min-height: 28px;
+    padding: 2px 11px;
+    font-size: 12.5px;
+  }
+
+  .format-hint {
+    margin: 8px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  /* ---------- Switch ---------- */
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .switch input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  .switch .track {
+    position: relative;
+    flex: none;
+    width: 38px;
+    height: 22px;
+    border-radius: 11px;
+    background: #cbd6df;
+    transition: background 0.18s ease;
+  }
+
+  .switch .track::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(18, 32, 51, 0.28);
+    transition: transform 0.18s ease;
+  }
+
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track::after { transform: translateX(16px); }
+
+  .switch input:focus-visible + .track {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .switch-text {
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  .collapsible {
+    margin-top: 16px;
+  }
+
+  .collapsible[hidden] { display: none; }
+
+  /* ---------- Channel rows ---------- */
+  .channel-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .channel-rows:empty { margin-bottom: 0; }
+
+  .channel-row {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr) 42px;
+    gap: 8px;
+    align-items: start;
+  }
+
+  .channel-row .input { height: 40px; }
+
+  .channel-row .row-error {
+    grid-column: 1 / -1;
+  }
+
+  .remove-btn {
+    width: 42px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--line);
+    border-radius: 4px;
+    background: #fff;
+    color: var(--muted);
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  .remove-btn:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+    background: #fdf4f2;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 6px 13px;
+    border: 1.5px solid transparent;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-outline {
+    border-color: var(--ink);
+    background: #fff;
+    color: var(--ink);
+  }
+
+  .btn-outline:hover { background: var(--ink); color: #fff; }
+
+  .btn-primary {
+    border-color: #3b74ff;
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover:not(:disabled) { background: #1743c4; border-color: #1743c4; }
+
+  .btn-ghost-dark {
+    border-color: #3a506b;
+    background: transparent;
+    color: var(--code-text);
+  }
+
+  .btn-ghost-dark:hover:not(:disabled) {
+    border-color: #7f9bb8;
+    background: rgba(127, 200, 255, 0.09);
+  }
+
+  .btn-ghost-dark:focus-visible,
+  .btn-primary:focus-visible {
+    outline-color: #8fc7ff;
+  }
+
+  .add-channel { min-height: 36px; }
+
+  /* ---------- Preview pane ---------- */
+  .preview-pane {
+    position: sticky;
+    top: 24px;
+    display: flex;
+    flex-direction: column;
+    background: var(--navy);
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: 8px 8px 0 var(--accent-soft);
+    color: var(--code-text);
+    overflow: hidden;
+  }
+
+  .preview-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 12px;
+    padding: 12px 14px;
+    background: var(--navy-top);
+    border-bottom: 1px solid var(--navy-line);
+  }
+
+  .file-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    letter-spacing: 0.01em;
+    color: #c7d9ea;
+  }
+
+  .file-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4f9dff;
+    box-shadow: 0 0 0 3px rgba(79, 157, 255, 0.18);
+  }
+
+  .preview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .preview-actions .btn { min-height: 34px; padding: 5px 11px; }
+
+  .preview-body {
+    overflow: auto;
+    max-height: calc(100vh - 230px);
+    min-height: 340px;
+    padding: 16px 0;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.65;
+    background-image: linear-gradient(90deg, rgba(127, 200, 255, 0.045) 0, rgba(127, 200, 255, 0.045) 1px, transparent 1px);
+    background-size: 100% 100%;
+  }
+
+  .preview-body pre {
+    margin: 0;
+    font: inherit;
+    tab-size: 2;
+  }
+
+  .line {
+    display: flex;
+    min-height: 1.65em;
+    padding: 0 16px 0 0;
+  }
+
+  .line:hover { background: rgba(127, 200, 255, 0.06); }
+
+  .gutter {
+    flex: none;
+    width: 3.2em;
+    padding-right: 14px;
+    text-align: right;
+    color: var(--code-gutter);
+    user-select: none;
+  }
+
+  .loc { white-space: pre; }
+
+  .yaml-key { color: var(--code-key); }
+  .yaml-str { color: var(--code-str); }
+  .yaml-val { color: #c4d6e6; }
+  .yaml-comment { color: var(--code-comment); font-style: italic; }
+
+  .preview-foot {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 11px 14px;
+    background: var(--navy-top);
+    border-top: 1px solid var(--navy-line);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #a9bdd0;
+  }
+
+  .status-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: #38d39f;
+  }
+
+  .preview-foot.is-invalid .status-dot { background: #ff7a66; }
+
+  .preview-foot.is-invalid { color: #ffb4a7; }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 20;
+    max-width: min(360px, calc(100vw - 48px));
+    padding: 10px 15px;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 500;
+    box-shadow: 5px 5px 0 rgba(33, 83, 230, 0.35);
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+
+  .toast.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 980px) {
+    .workspace {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .preview-pane {
+      position: static;
+    }
+
+    .preview-body {
+      max-height: 440px;
+      min-height: 220px;
+    }
+
+    .priority { max-width: none; }
+  }
+
+  @media (max-width: 560px) {
+    .page { padding: 0 16px 40px; }
+    .masthead { padding: 28px 0 20px; }
+    .masthead h1 { font-size: 22px; gap: 10px; }
+    .form-section { padding: 18px 16px 20px; }
+    .grid-2 { grid-template-columns: minmax(0, 1fr); }
+    .grid-2 .span-2 { grid-column: auto; }
+    .channel-row { grid-template-columns: 96px minmax(0, 1fr) 42px; }
+    .preview-head { padding: 11px 12px; }
+    .preview-actions { width: 100%; }
+    .preview-actions .btn-primary { flex: 1; }
+    .toast { right: 16px; bottom: 16px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="masthead">
+    <div>
+      <h1><span class="title-mark" aria-hidden="true"></span>newapi_exporter 配置生成器</h1>
+      <p>填写数据库连接信息，实时生成可直接使用的 <code>config.yaml</code>。下载后放到 exporter 运行目录即可启动。</p>
+    </div>
+    <div class="priority">
+      <strong>配置优先级</strong><br>
+      默认值 &lt; 配置文件 &lt; 环境变量 &lt; 命令行参数
+    </div>
+  </header>
+
+  <main class="workspace">
+    <form class="sheet" id="config-form" novalidate autocomplete="off">
+      <!-- 主数据库 -->
+      <section class="form-section">
+        <div class="section-head">
+          <h2>主数据库</h2>
+          <p>newapi_exporter 从主数据库读取用户、令牌与配额数据。</p>
+        </div>
+
+        <div class="grid-2">
+          <fieldset class="field-group span-2">
+            <legend class="field-label">数据库类型</legend>
+            <div class="segmented">
+              <label><input type="radio" name="db_type" value="postgres" checked><span>PostgreSQL</span></label>
+              <label><input type="radio" name="db_type" value="mysql"><span>MySQL</span></label>
+            </div>
+          </fieldset>
+
+          <!-- PostgreSQL -->
+          <div class="span-2" id="postgres-panel">
+            <div style="margin-bottom: 16px;">
+              <fieldset class="field-group">
+                <legend class="field-label">填写方式</legend>
+                <div class="segmented small">
+                  <label><input type="radio" name="pg_mode" value="fields" checked><span>连接参数</span></label>
+                  <label><input type="radio" name="pg_mode" value="dsn"><span>完整 DSN</span></label>
+                </div>
+              </fieldset>
+            </div>
+
+            <div id="pg-fields">
+              <div class="grid-2">
+                <div class="field">
+                  <label class="field-label" for="pg-host">主机</label>
+                  <input class="input" type="text" id="pg-host" value="localhost" placeholder="localhost" spellcheck="false">
+                  <p class="field-error" id="pg-host-error"></p>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="pg-port">端口</label>
+                  <input class="input" type="text" id="pg-port" value="5432" placeholder="5432" inputmode="numeric" spellcheck="false">
+                  <p class="field-error" id="pg-port-error"></p>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="pg-user">用户名</label>
+                  <input class="input" type="text" id="pg-user" value="root" placeholder="root" spellcheck="false">
+                  <p class="field-error" id="pg-user-error"></p>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="pg-password">密码</label>
+                  <div class="input-wrap">
+                    <input class="input" type="password" id="pg-password" value="" placeholder="留空表示无密码" autocomplete="new-password">
+                    <button type="button" class="reveal-btn" data-target="pg-password" aria-label="显示密码">显示</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="pg-database">数据库名</label>
+                  <input class="input" type="text" id="pg-database" value="newapi" placeholder="newapi" spellcheck="false">
+                  <p class="field-error" id="pg-database-error"></p>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="pg-sslmode">SSL 模式</label>
+                  <select class="select" id="pg-sslmode">
+                    <option value="disable" selected>disable</option>
+                    <option value="prefer">prefer</option>
+                    <option value="require">require</option>
+                    <option value="verify-ca">verify-ca</option>
+                    <option value="verify-full">verify-full</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div id="pg-dsn-wrap" hidden>
+              <div class="field">
+                <label class="field-label" for="pg-dsn">PostgreSQL DSN</label>
+                <input class="input" type="text" id="pg-dsn" value="" placeholder="postgresql://root:123456@localhost:5432/newapi?sslmode=disable" spellcheck="false">
+                <p class="hint">填写完整 DSN 后将替代上面的主机、端口、用户名等参数。</p>
+                <p class="field-error" id="pg-dsn-error"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- MySQL -->
+          <div class="span-2" id="mysql-panel" hidden>
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label" for="mysql-host">主机</label>
+                <input class="input" type="text" id="mysql-host" value="localhost" placeholder="localhost" spellcheck="false">
+                <p class="field-error" id="mysql-host-error"></p>
+              </div>
+              <div class="field">
+                <label class="field-label" for="mysql-port">端口</label>
+                <input class="input" type="text" id="mysql-port" value="3306" placeholder="3306" inputmode="numeric" spellcheck="false">
+                <p class="field-error" id="mysql-port-error"></p>
+              </div>
+              <div class="field">
+                <label class="field-label" for="mysql-user">用户名</label>
+                <input class="input" type="text" id="mysql-user" value="root" placeholder="root" spellcheck="false">
+                <p class="field-error" id="mysql-user-error"></p>
+              </div>
+              <div class="field">
+                <label class="field-label" for="mysql-password">密码</label>
+                <div class="input-wrap">
+                  <input class="input" type="password" id="mysql-password" value="" placeholder="留空表示无密码" autocomplete="new-password">
+                  <button type="button" class="reveal-btn" data-target="mysql-password" aria-label="显示密码">显示</button>
+                </div>
+              </div>
+              <div class="field span-2">
+                <label class="field-label" for="mysql-database">数据库名</label>
+                <input class="input" type="text" id="mysql-database" value="newapi" placeholder="newapi" spellcheck="false">
+                <p class="field-error" id="mysql-database-error"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 输出格式 -->
+      <section class="form-section">
+        <div class="section-head">
+          <h2>输出格式</h2>
+          <p>文件导出模式生成的数据文件格式。</p>
+        </div>
+        <fieldset class="field-group">
+          <legend class="sr-only">输出格式</legend>
+          <div class="segmented">
+            <label><input type="radio" name="output_format" value="json" checked><span>JSON</span></label>
+            <label><input type="radio" name="output_format" value="csv"><span>CSV</span></label>
+          </div>
+        </fieldset>
+        <p class="format-hint" id="format-hint">JSON 适合程序读取与后续处理。</p>
+      </section>
+
+      <!-- ClickHouse -->
+      <section class="form-section">
+        <div class="section-head">
+          <h2>ClickHouse 日志</h2>
+          <p>可选。配置后导出请求日志，并暴露 log 相关 Prometheus 指标。</p>
+        </div>
+
+        <label class="switch" for="ch-enable">
+          <input type="checkbox" id="ch-enable">
+          <span class="track" aria-hidden="true"></span>
+          <span class="switch-text">启用 ClickHouse 日志库</span>
+        </label>
+
+        <div class="collapsible" id="ch-fields" hidden>
+          <div class="grid-2">
+            <div class="field span-2">
+              <label class="field-label" for="ch-dsn">ClickHouse DSN</label>
+              <input class="input" type="text" id="ch-dsn" value="clickhouse://default:@localhost:9000/newapi_audit" placeholder="clickhouse://default:@localhost:9000/newapi_audit" spellcheck="false">
+              <p class="field-error" id="ch-dsn-error"></p>
+            </div>
+            <div class="field">
+              <label class="field-label" for="ch-table">日志表名</label>
+              <input class="input" type="text" id="ch-table" value="logs" placeholder="logs" spellcheck="false">
+              <p class="field-error" id="ch-table-error"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 渠道名称 -->
+      <section class="form-section">
+        <div class="section-head">
+          <h2>渠道名称</h2>
+          <p>可选。将渠道 ID 映射为 Prometheus 指标中的可读名称；不填则沿用数据库中的渠道名。</p>
+        </div>
+
+        <div class="channel-rows" id="channel-rows"></div>
+        <button type="button" class="btn btn-outline add-channel" id="add-channel">＋ 添加渠道</button>
+      </section>
+    </form>
+
+    <aside class="preview-pane" aria-label="配置预览">
+      <div class="preview-head">
+        <span class="file-tab"><span class="file-dot" aria-hidden="true"></span>config.yaml</span>
+        <div class="preview-actions">
+          <button type="button" class="btn btn-ghost-dark" id="reset-btn">重置</button>
+          <button type="button" class="btn btn-ghost-dark" id="copy-btn">复制</button>
+          <button type="button" class="btn btn-primary" id="download-btn">下载 config.yaml</button>
+        </div>
+      </div>
+
+      <div class="preview-body">
+        <pre id="yaml-preview" aria-label="生成的 YAML 配置"></pre>
+      </div>
+
+      <div class="preview-foot" id="preview-foot" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="status-text">配置有效，可下载 config.yaml</span>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var form = document.getElementById("config-form");
+  var preview = document.getElementById("yaml-preview");
+  var foot = document.getElementById("preview-foot");
+  var statusText = document.getElementById("status-text");
+  var copyBtn = document.getElementById("copy-btn");
+  var downloadBtn = document.getElementById("download-btn");
+  var resetBtn = document.getElementById("reset-btn");
+  var addChannelBtn = document.getElementById("add-channel");
+  var channelRows = document.getElementById("channel-rows");
+  var formatHint = document.getElementById("format-hint");
+  var toast = document.getElementById("toast");
+  var toastTimer = null;
+
+  var currentYaml = "";
+  var valid = false;
+  var errors = [];
+  var errorTargets = {};
+  var invalidElements = [];
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function value(id) {
+    return $(id).value;
+  }
+
+  function checkedValue(name) {
+    var el = form.querySelector('input[name="' + name + '"]:checked');
+    return el ? el.value : "";
+  }
+
+  function escapeHtml(text) {
+    return String(text)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // 输出安全的 YAML 标量：简单标识符直接输出，其余使用双引号转义。
+  function yamlValue(raw) {
+    var s = raw == null ? "" : String(raw);
+    if (s === "") return '""';
+    var plain = /^[A-Za-z_][A-Za-z0-9_.-]*$/.test(s);
+    if (plain && !/^(true|false|null|yes|no|on|off)$/i.test(s)) {
+      return s;
+    }
+    return JSON.stringify(s);
+  }
+
+  function addError(inputId, message) {
+    errors.push(message);
+    if (inputId) {
+      errorTargets[inputId] = message;
+    }
+  }
+
+  function validatePort(id, label) {
+    var raw = value(id).trim();
+    if (!/^\d+$/.test(raw) || Number(raw) < 1 || Number(raw) > 65535) {
+      addError(id, label + "端口需为 1–65535 的数字");
+      return false;
+    }
+    return true;
+  }
+
+  function validateRequired(id, message) {
+    if (value(id).trim() === "") {
+      addError(id, message);
+      return false;
+    }
+    return true;
+  }
+
+  function collectChannelRows() {
+    var rows = Array.prototype.slice.call(channelRows.querySelectorAll(".channel-row"));
+    var result = [];
+    var seen = {};
+
+    rows.forEach(function (row) {
+      var keyInput = row.querySelector(".channel-key");
+      var nameInput = row.querySelector(".channel-name");
+      var key = keyInput.value.trim();
+      var name = nameInput.value.trim();
+
+      // 整行留空时忽略
+      if (key === "" && name === "") return;
+
+      var rowError = "";
+      if (key === "") {
+        rowError = "请填写渠道 ID";
+        markInvalid(keyInput);
+      } else if (!/^\d+$/.test(key)) {
+        rowError = "渠道 ID 需为正整数";
+        markInvalid(keyInput);
+      } else if (seen[key]) {
+        rowError = "渠道 ID " + key + " 重复";
+        markInvalid(keyInput);
+      } else if (name === "") {
+        rowError = "请填写渠道名称";
+        markInvalid(nameInput);
+      }
+
+      if (rowError) {
+        errors.push(rowError);
+        rowErrorTargets.push(row.querySelector(".row-error"));
+        rowErrors.push(rowError);
+        return;
+      }
+
+      seen[key] = true;
+      result.push({ key: key, name: name });
+    });
+
+    return result;
+  }
+
+  var rowErrorTargets = [];
+  var rowErrors = [];
+
+  function markInvalid(el) {
+    invalidElements.push(el);
+  }
+
+  function highlightLine(line) {
+    if (line === "") return "";
+
+    var commentOnly = line.match(/^(\s*)(#.*)$/);
+    if (commentOnly) {
+      return escapeHtml(commentOnly[1]) + '<span class="yaml-comment">' + escapeHtml(commentOnly[2]) + "</span>";
+    }
+
+    var kv = line.match(/^(\s*)([^:#]+:)(\s*)(.*)$/);
+    if (kv) {
+      var indent = escapeHtml(kv[1]);
+      var key = '<span class="yaml-key">' + escapeHtml(kv[2]) + "</span>";
+      var space = kv[3];
+      var val = kv[4];
+      var valHtml;
+      if (val === "") {
+        valHtml = "";
+      } else if (val.charAt(0) === "#") {
+        valHtml = '<span class="yaml-comment">' + escapeHtml(val) + "</span>";
+      } else if (val.charAt(0) === '"') {
+        valHtml = '<span class="yaml-str">' + escapeHtml(val) + "</span>";
+      } else {
+        valHtml = '<span class="yaml-val">' + escapeHtml(val) + "</span>";
+      }
+      return indent + key + space + valHtml;
+    }
+
+    return escapeHtml(line);
+  }
+
+  function renderPreview(yaml) {
+    var lines = yaml.split("\n");
+    var html = lines.map(function (line, index) {
+      return '<span class="line"><span class="gutter" aria-hidden="true">' +
+        (index + 1) +
+        '</span><span class="loc">' +
+        highlightLine(line) +
+        "</span></span>";
+    }).join("");
+    preview.innerHTML = html;
+  }
+
+  function buildConfig() {
+    errors = [];
+    errorTargets = {};
+    invalidElements = [];
+    rowErrorTargets = [];
+    rowErrors = [];
+
+    var dbType = checkedValue("db_type");
+    var outputFormat = checkedValue("output_format");
+    var useClickHouse = $("ch-enable").checked;
+    var lines = [];
+
+    lines.push("# newapi_exporter 配置文件");
+    lines.push("# 由配置生成器生成 · 环境变量可覆盖本文件");
+    lines.push("");
+    lines.push("db_type: " + yamlValue(dbType));
+    lines.push("output_format: " + yamlValue(outputFormat));
+    lines.push("");
+
+    if (dbType === "postgres") {
+      var pgMode = checkedValue("pg_mode");
+      if (pgMode === "dsn") {
+        var dsn = value("pg-dsn").trim();
+        if (dsn === "") {
+          addError("pg-dsn", "请填写 PostgreSQL DSN");
+        } else if (!/^postgres(ql)?:\/\//i.test(dsn)) {
+          addError("pg-dsn", "DSN 需以 postgres:// 或 postgresql:// 开头");
+        }
+        lines.push("postgres_dsn: " + yamlValue(dsn));
+      } else {
+        validateRequired("pg-host", "请填写 PostgreSQL 主机地址");
+        validatePort("pg-port", "PostgreSQL ");
+        validateRequired("pg-user", "请填写 PostgreSQL 用户名");
+        validateRequired("pg-database", "请填写 PostgreSQL 数据库名");
+        lines.push("postgres_host: " + yamlValue(value("pg-host").trim()));
+        lines.push("postgres_port: " + yamlValue(value("pg-port").trim()));
+        lines.push("postgres_user: " + yamlValue(value("pg-user").trim()));
+        lines.push("postgres_password: " + yamlValue(value("pg-password")));
+        lines.push("postgres_database: " + yamlValue(value("pg-database").trim()));
+        lines.push("postgres_sslmode: " + yamlValue(value("pg-sslmode")));
+      }
+    } else {
+      validateRequired("mysql-host", "请填写 MySQL 主机地址");
+      validatePort("mysql-port", "MySQL ");
+      validateRequired("mysql-user", "请填写 MySQL 用户名");
+      validateRequired("mysql-database", "请填写 MySQL 数据库名");
+      lines.push("mysql_host: " + yamlValue(value("mysql-host").trim()));
+      lines.push("mysql_port: " + yamlValue(value("mysql-port").trim()));
+      lines.push("mysql_user: " + yamlValue(value("mysql-user").trim()));
+      lines.push("mysql_password: " + yamlValue(value("mysql-password")));
+      lines.push("mysql_database: " + yamlValue(value("mysql-database").trim()));
+    }
+
+    if (useClickHouse) {
+      var chDsn = value("ch-dsn").trim();
+      var chTable = value("ch-table").trim();
+      if (chDsn === "") {
+        addError("ch-dsn", "请填写 ClickHouse DSN");
+      } else if (!/^clickhouse:\/\//i.test(chDsn)) {
+        addError("ch-dsn", "DSN 格式应类似 clickhouse://user:pass@host:9000/db");
+      }
+      validateRequired("ch-table", "请填写 ClickHouse 日志表名");
+      lines.push("");
+      lines.push("# ClickHouse 日志库（可选）");
+      lines.push("clickhouse_dsn: " + yamlValue(chDsn));
+      lines.push("clickhouse_table: " + yamlValue(chTable));
+    }
+
+    var channels = collectChannelRows();
+    if (channels.length > 0) {
+      lines.push("");
+      lines.push("# 渠道 ID -> 显示名");
+      lines.push("channel_names:");
+      channels.forEach(function (item) {
+        lines.push("  " + item.key + ": " + yamlValue(item.name));
+      });
+    }
+
+    return lines.join("\n") + "\n";
+  }
+
+  function applyErrors() {
+    // 清除旧状态
+    Array.prototype.forEach.call(form.querySelectorAll(".field-error"), function (el) {
+      el.textContent = "";
+    });
+    Array.prototype.forEach.call(form.querySelectorAll('[aria-invalid="true"]'), function (el) {
+      el.removeAttribute("aria-invalid");
+    });
+
+    Object.keys(errorTargets).forEach(function (id) {
+      var input = $(id);
+      var errorEl = $(id + "-error");
+      if (input) input.setAttribute("aria-invalid", "true");
+      if (errorEl) errorEl.textContent = errorTargets[id];
+    });
+
+    invalidElements.forEach(function (el) {
+      el.setAttribute("aria-invalid", "true");
+    });
+
+    rowErrorTargets.forEach(function (el, index) {
+      if (el) el.textContent = rowErrors[index] || "";
+    });
+  }
+
+  function updatePanels() {
+    var dbType = checkedValue("db_type");
+    $("postgres-panel").hidden = dbType !== "postgres";
+    $("mysql-panel").hidden = dbType !== "mysql";
+
+    var pgMode = checkedValue("pg_mode");
+    $("pg-fields").hidden = pgMode !== "fields";
+    $("pg-dsn-wrap").hidden = pgMode !== "dsn";
+
+    $("ch-fields").hidden = !$("ch-enable").checked;
+
+    var format = checkedValue("output_format");
+    formatHint.textContent = format === "csv"
+      ? "CSV 适合在表格软件中查看与统计。"
+      : "JSON 适合程序读取与后续处理。";
+  }
+
+  function render() {
+    updatePanels();
+    var yaml = buildConfig();
+    applyErrors();
+    renderPreview(yaml);
+
+    currentYaml = yaml;
+    valid = errors.length === 0;
+
+    copyBtn.disabled = !valid;
+    downloadBtn.disabled = !valid;
+
+    if (valid) {
+      foot.classList.remove("is-invalid");
+      statusText.textContent = "配置有效，可下载 config.yaml";
+    } else {
+      foot.classList.add("is-invalid");
+      var suffix = errors.length > 1 ? "（共 " + errors.length + " 处）" : "";
+      statusText.textContent = "请先修正：" + errors[0] + suffix;
+    }
+  }
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add("is-visible");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toast.classList.remove("is-visible");
+    }, 1800);
+  }
+
+  function downloadYaml() {
+    if (!valid) return;
+    var blob = new Blob([currentYaml], { type: "text/yaml;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "config.yaml";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 1000);
+    showToast("已下载 config.yaml");
+  }
+
+  function copyYaml() {
+    if (!valid) return;
+    var done = function () {
+      showToast("已复制配置到剪贴板");
+    };
+
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(currentYaml).then(done, function () {
+        fallbackCopy(done);
+      });
+    } else {
+      fallbackCopy(done);
+    }
+  }
+
+  function fallbackCopy(done) {
+    var ta = document.createElement("textarea");
+    ta.value = currentYaml;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      if (document.execCommand("copy")) {
+        done();
+      } else {
+        showToast("复制失败，请手动选择预览内容");
+      }
+    } catch (err) {
+      showToast("复制失败，请手动选择预览内容");
+    }
+    ta.remove();
+  }
+
+  function addChannelRow(key, name) {
+    var row = document.createElement("div");
+    row.className = "channel-row";
+
+    var keyInput = document.createElement("input");
+    keyInput.className = "input channel-key";
+    keyInput.type = "text";
+    keyInput.inputMode = "numeric";
+    keyInput.placeholder = "渠道 ID";
+    keyInput.setAttribute("aria-label", "渠道 ID");
+    keyInput.spellcheck = false;
+    keyInput.value = key || "";
+
+    var nameInput = document.createElement("input");
+    nameInput.className = "input channel-name";
+    nameInput.type = "text";
+    nameInput.placeholder = "显示名，如 OpenAI";
+    nameInput.setAttribute("aria-label", "渠道名称");
+    nameInput.spellcheck = false;
+    nameInput.value = name || "";
+
+    var removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "remove-btn";
+    removeBtn.setAttribute("aria-label", "删除此渠道");
+    removeBtn.title = "删除此渠道";
+    removeBtn.textContent = "×";
+
+    var errorEl = document.createElement("p");
+    errorEl.className = "field-error row-error";
+
+    removeBtn.addEventListener("click", function () {
+      row.remove();
+      render();
+      addChannelBtn.focus();
+    });
+
+    row.appendChild(keyInput);
+    row.appendChild(nameInput);
+    row.appendChild(removeBtn);
+    row.appendChild(errorEl);
+    channelRows.appendChild(row);
+
+    return keyInput;
+  }
+
+  function resetForm() {
+    form.reset();
+    channelRows.innerHTML = "";
+    Array.prototype.forEach.call(form.querySelectorAll(".reveal-btn"), function (btn) {
+      btn.textContent = "显示";
+      btn.setAttribute("aria-label", "显示密码");
+    });
+    Array.prototype.forEach.call(form.querySelectorAll('input[type="password"]'), function (input) {
+      input.type = "password";
+    });
+    render();
+    showToast("已恢复默认配置");
+  }
+
+  // 密码显示/隐藏
+  Array.prototype.forEach.call(form.querySelectorAll(".reveal-btn"), function (btn) {
+    btn.addEventListener("click", function () {
+      var target = $(btn.dataset.target);
+      if (!target) return;
+      var showing = target.type === "text";
+      target.type = showing ? "password" : "text";
+      btn.textContent = showing ? "显示" : "隐藏";
+      btn.setAttribute("aria-label", showing ? "显示密码" : "隐藏密码");
+    });
+  });
+
+  addChannelBtn.addEventListener("click", function () {
+    var input = addChannelRow("", "");
+    input.focus();
+    render();
+  });
+
+  form.addEventListener("input", render);
+  form.addEventListener("change", render);
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+  });
+
+  copyBtn.addEventListener("click", copyYaml);
+  downloadBtn.addEventListener("click", downloadYaml);
+  resetBtn.addEventListener("click", resetForm);
+
+  render();
+})();
+</script>
+</body>
+</html>

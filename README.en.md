@@ -45,6 +45,8 @@ output_format: json
 
 `SQL_DSN` and `LOG_SQL_DSN` from new-api are also accepted.
 
+Open `config-generator.html` in a browser to build and download a `config.yaml` from a form (single offline HTML file, no dependencies).
+
 ## Data Model
 
 ### Users / Tokens / Quota Data
