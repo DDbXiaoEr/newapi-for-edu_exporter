@@ -171,6 +171,11 @@ func (e *Exporter) ExportStatistics() (models.Statistics, error) {
 		if err := e.db.LogConn().QueryRow(fmt.Sprintf("SELECT COALESCE(SUM(quota), 0) FROM %s", table)).Scan(&s.LogQuota); err != nil {
 			return s, fmt.Errorf("query log_quota: %w", err)
 		}
+		channelQuotas, err := e.db.ChannelQuotas()
+		if err != nil {
+			return s, fmt.Errorf("query channel_quotas: %w", err)
+		}
+		s.ChannelQuota = channelQuotas
 	}
 
 	return s, nil
@@ -181,6 +186,13 @@ func (e *Exporter) ExportChannelTPS() ([]models.ChannelTPS, error) {
 		return nil, fmt.Errorf("clickhouse is not configured")
 	}
 	return e.db.TokenTPSByChannel()
+}
+
+func (e *Exporter) ExportChannelQuota() ([]models.ChannelQuota, error) {
+	if !e.db.HasLogs() {
+		return nil, fmt.Errorf("clickhouse is not configured")
+	}
+	return e.db.ChannelQuotas()
 }
 
 func (e *Exporter) WriteOutput(data interface{}, path string, format string) error {

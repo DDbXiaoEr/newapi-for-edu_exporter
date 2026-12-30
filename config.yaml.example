@@ -24,7 +24,10 @@ postgres_sslmode: disable
 clickhouse_dsn: clickhouse://default:@localhost:9000/newapi_audit
 clickhouse_table: logs
 
-# 渠道 ID -> 显示名（可选，不连主库；Grafana 图例用 channel_name）
+# 多少 quota 记为 1 个货币单位（默认 500000，对应 new-api 默认 QuotaPerUnit）
+# quota_per_unit: 500000
+
+# 渠道 ID -> 显示名兜底（优先从主库 channels 表读取；Grafana 图例用 channel_name）
 # channel_names:
 #   1: OpenAI
 #   2: Claude

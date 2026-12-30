@@ -96,6 +96,7 @@ func main() {
 	if database.HasLogs() {
 		tables["logs"] = func() (interface{}, error) { return exp.ExportLogs() }
 		tables["channel_tps"] = func() (interface{}, error) { return exp.ExportChannelTPS() }
+		tables["channel_quota"] = func() (interface{}, error) { return exp.ExportChannelQuota() }
 	}
 
 	for name, exportFn := range tables {

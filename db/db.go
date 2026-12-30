@@ -25,6 +25,7 @@ type Database struct {
 	logConn      *sql.DB
 	driver       string
 	logTable     string
+	quotaPerUnit float64
 	channelNames map[int64]string
 }
 
@@ -47,10 +48,14 @@ func Open(cfg *config.Config) (*Database, error) {
 		conn:         conn,
 		driver:       driver,
 		logTable:     cfg.ClickHouseTable,
+		quotaPerUnit: cfg.QuotaPerUnit,
 		channelNames: parseChannelNames(cfg.ChannelNames),
 	}
 	if db.logTable == "" {
 		db.logTable = "logs"
+	}
+	if db.quotaPerUnit <= 0 {
+		db.quotaPerUnit = 500000
 	}
 
 	if dsn := strings.TrimSpace(cfg.ClickHouseDSN); isClickHouseDSN(dsn) {
@@ -193,16 +198,97 @@ func (d *Database) TokenTPSByChannel() ([]models.ChannelTPS, error) {
 	}
 	defer rows.Close()
 
+	names := d.channelNameMap()
 	var results []models.ChannelTPS
 	for rows.Next() {
 		var r models.ChannelTPS
 		if err := rows.Scan(&r.ChannelID, &r.TPS); err != nil {
 			return nil, err
 		}
-		r.ChannelName = d.channelNames[r.ChannelID]
+		r.ChannelName = names[r.ChannelID]
 		results = append(results, r)
 	}
 	return results, rows.Err()
+}
+
+func (d *Database) ChannelQuotas() ([]models.ChannelQuota, error) {
+	if d.logConn == nil {
+		return nil, fmt.Errorf("clickhouse is not configured")
+	}
+	q := fmt.Sprintf(`
+		SELECT channel_id, COALESCE(SUM(quota), 0)
+		FROM %s
+		WHERE type = %d
+		GROUP BY channel_id
+		ORDER BY channel_id`,
+		d.logTable, LogTypeConsume)
+	rows, err := d.logConn.Query(q)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	quotaPerUnit := d.quotaPerUnit
+	if quotaPerUnit <= 0 {
+		quotaPerUnit = 500000
+	}
+	names := d.channelNameMap()
+
+	var results []models.ChannelQuota
+	for rows.Next() {
+		var r models.ChannelQuota
+		if err := rows.Scan(&r.ChannelID, &r.Quota); err != nil {
+			return nil, err
+		}
+		r.ChannelName = names[r.ChannelID]
+		r.Amount = float64(r.Quota) / quotaPerUnit
+		results = append(results, r)
+	}
+	return results, rows.Err()
+}
+
+func (d *Database) channelNameMap() map[int64]string {
+	names := make(map[int64]string, len(d.channelNames))
+	for id, name := range d.channelNames {
+		names[id] = name
+	}
+
+	q := fmt.Sprintf("SELECT %s, %s FROM %s",
+		d.Quote("id"), d.Quote("name"), d.Quote("channels"))
+	rows, err := d.conn.Query(q)
+	if err != nil {
+		return names
+	}
+	defer rows.Close()
+
+	dbNames := make(map[int64]string)
+	for rows.Next() {
+		var id int64
+		var name string
+		if err := rows.Scan(&id, &name); err != nil {
+			continue
+		}
+		if name != "" {
+			dbNames[id] = name
+		}
+	}
+	if rows.Err() != nil {
+		return names
+	}
+	return mergeChannelNames(names, dbNames)
+}
+
+func mergeChannelNames(fallback, fromDB map[int64]string) map[int64]string {
+	merged := make(map[int64]string, len(fallback)+len(fromDB))
+	for id, name := range fallback {
+		merged[id] = name
+	}
+	for id, name := range fromDB {
+		if name != "" {
+			merged[id] = name
+		}
+	}
+	return merged
 }
 
 func parseChannelNames(raw map[string]string) map[int64]string {

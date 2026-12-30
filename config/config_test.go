@@ -29,6 +29,7 @@ func unsetConfigEnv(t *testing.T) {
 		"LOG_SQL_DSN",
 		"NEWAPI_CLICKHOUSE_TABLE",
 		"LOG_SQL_CLICKHOUSE_TABLE",
+		"NEWAPI_QUOTA_PER_UNIT",
 		"NEWAPI_DB_PATH",
 	}
 	for _, key := range keys {
@@ -69,6 +70,30 @@ func TestLoadDefaults(t *testing.T) {
 	}
 	if cfg.ClickHouseDSN != "" {
 		t.Errorf("expected default ClickHouseDSN empty, got '%s'", cfg.ClickHouseDSN)
+	}
+	if cfg.QuotaPerUnit != 500000 {
+		t.Errorf("expected default QuotaPerUnit 500000, got '%v'", cfg.QuotaPerUnit)
+	}
+}
+
+func TestLoadQuotaPerUnit(t *testing.T) {
+	unsetConfigEnv(t)
+	t.Chdir(t.TempDir())
+	t.Setenv("NEWAPI_QUOTA_PER_UNIT", "1000000")
+
+	cfg := Load()
+	if cfg.QuotaPerUnit != 1000000 {
+		t.Errorf("expected QuotaPerUnit 1000000 from env, got '%v'", cfg.QuotaPerUnit)
+	}
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(path, []byte("quota_per_unit: 250000\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	cfg = LoadWithConfigFile(path)
+	if cfg.QuotaPerUnit != 1000000 {
+		t.Errorf("expected env to override file QuotaPerUnit, got '%v'", cfg.QuotaPerUnit)
 	}
 }
 

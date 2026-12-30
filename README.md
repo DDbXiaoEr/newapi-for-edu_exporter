@@ -48,7 +48,8 @@ postgres_database: newapi
 postgres_sslmode: disable
 clickhouse_dsn: clickhouse://default:@localhost:9000/newapi_audit
 clickhouse_table: logs
-channel_names:
+quota_per_unit: 500000  # 多少 quota 记为 1 货币单位（默认 500000）
+channel_names:          # 可选兜底；优先读取主库 channels 表
   1: OpenAI
   2: Claude
 ```
@@ -91,6 +92,7 @@ channel_names:
 | `NEWAPI_MYSQL_DATABASE` | `newapi` | MySQL 数据库名 |
 | `NEWAPI_CLICKHOUSE_DSN` / `LOG_SQL_DSN` | (空) | ClickHouse DSN（可选） |
 | `NEWAPI_CLICKHOUSE_TABLE` / `LOG_SQL_CLICKHOUSE_TABLE` | `logs` | ClickHouse 日志表名 |
+| `NEWAPI_QUOTA_PER_UNIT` | `500000` | 多少 `quota` 换算为 1 个货币单位（用于渠道消费金额） |
 
 ## Prometheus 指标
 
@@ -102,7 +104,8 @@ channel_names:
 | `newapi_total_tokens` | Gauge | quota_data 中 token_used 总和 |
 | `newapi_total_requests` | Gauge | quota_data 中 count 总和 |
 | `newapi_token_tps` | Gauge | 近 60 秒消耗日志的 token/s（配置 ClickHouse 后） |
-| `newapi_channel_token_tps` | Gauge | 近 60 秒各渠道 token/s（`channel_id`；`channel_name` 来自配置 `channel_names`） |
+| `newapi_channel_token_tps` | Gauge | 近 60 秒各渠道 token/s（`channel_id`；`channel_name` 优先取自主库 `channels` 表，回退 `channel_names` 配置） |
+| `newapi_channel_consumption_amount` | Gauge | 各渠道累计消费金额（ClickHouse 消费日志 `SUM(quota) / quota_per_unit`；`channel_id`、`channel_name`） |
 | `newapi_log_tokens` | Gauge | ClickHouse 日志 prompt+completion token 总和 |
 | `newapi_log_quota` | Gauge | ClickHouse 日志 quota 总和 |
 
@@ -144,6 +147,7 @@ Dashboard：http://localhost:3001/d/newapi-overview/newapi-overview
 - `users.{format}` - 用户信息
 - `logs.{format}` - ClickHouse 请求日志（配置后）
 - `channel_tps.{format}` - 各渠道近 60 秒 TPS（配置 ClickHouse 后）
+- `channel_quota.{format}` - 各渠道累计消费金额（配置 ClickHouse 后）
 
 ## 开发
 

@@ -40,6 +40,7 @@ postgres_database: newapi
 postgres_sslmode: disable
 clickhouse_dsn: clickhouse://default:@localhost:9000/newapi_audit
 clickhouse_table: logs
+quota_per_unit: 500000  # quota units per 1 currency unit (default 500000)
 output_format: json
 ```
 
@@ -62,6 +63,7 @@ ClickHouse consume logs (`prompt_tokens`, `completion_tokens`, `quota`, ...).
 - Active user count
 - Total tokens / requests from `quota_data`
 - Optional token TPS / per-channel TPS / tokens / quota from ClickHouse
+- Per-channel cumulative consumption amount (`newapi_channel_consumption_amount`, shown as a bar gauge in Grafana)
 
 ## Screenshots
 

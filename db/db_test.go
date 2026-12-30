@@ -84,3 +84,19 @@ func TestParseChannelNames(t *testing.T) {
 		t.Fatal("invalid id should be skipped")
 	}
 }
+
+func TestMergeChannelNames(t *testing.T) {
+	got := mergeChannelNames(
+		map[int64]string{1: "Fallback", 2: "ConfigOnly"},
+		map[int64]string{1: "Database", 3: "DBOnly", 4: ""},
+	)
+	if got[1] != "Database" {
+		t.Fatalf("expected database name to override fallback, got %q", got[1])
+	}
+	if got[2] != "ConfigOnly" || got[3] != "DBOnly" {
+		t.Fatalf("expected both fallback and db names to be present, got %#v", got)
+	}
+	if _, ok := got[4]; ok {
+		t.Fatal("empty database name should be ignored")
+	}
+}

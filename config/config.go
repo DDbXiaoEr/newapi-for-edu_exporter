@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"gopkg.in/yaml.v3"
 )
@@ -30,6 +31,7 @@ type Config struct {
 	ClickHouseDSN   string `yaml:"clickhouse_dsn"`
 	ClickHouseTable string `yaml:"clickhouse_table"`
 
+	QuotaPerUnit float64           `yaml:"quota_per_unit"`
 	ChannelNames map[string]string `yaml:"channel_names"`
 }
 
@@ -117,6 +119,7 @@ func defaults() *Config {
 		MySQLPassword:    "",
 		MySQLDatabase:    "newapi",
 		ClickHouseTable:  "logs",
+		QuotaPerUnit:     500000,
 	}
 }
 
@@ -183,6 +186,9 @@ func (c *Config) mergeFile(fileCfg *Config) {
 	if fileCfg.ClickHouseTable != "" {
 		c.ClickHouseTable = fileCfg.ClickHouseTable
 	}
+	if fileCfg.QuotaPerUnit > 0 {
+		c.QuotaPerUnit = fileCfg.QuotaPerUnit
+	}
 	if len(fileCfg.ChannelNames) > 0 {
 		c.ChannelNames = fileCfg.ChannelNames
 	}
@@ -236,6 +242,11 @@ func (c *Config) mergeEnv() {
 	}
 	if v := firstEnv("NEWAPI_CLICKHOUSE_TABLE", "LOG_SQL_CLICKHOUSE_TABLE"); v != "" {
 		c.ClickHouseTable = v
+	}
+	if v := os.Getenv("NEWAPI_QUOTA_PER_UNIT"); v != "" {
+		if f, err := strconv.ParseFloat(v, 64); err == nil && f > 0 {
+			c.QuotaPerUnit = f
+		}
 	}
 }
 

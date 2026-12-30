@@ -100,6 +100,7 @@ Alternatively set `postgres_dsn` / `SQL_DSN` to a full URL, matching new-api.
 | `NEWAPI_MYSQL_DATABASE` | `newapi` |
 | `NEWAPI_CLICKHOUSE_DSN` / `LOG_SQL_DSN` | (empty; optional) |
 | `NEWAPI_CLICKHOUSE_TABLE` / `LOG_SQL_CLICKHOUSE_TABLE` | `logs` |
+| `NEWAPI_QUOTA_PER_UNIT` | `500000` (quota units per currency unit) |
 
 ## Prometheus Metrics
 
@@ -112,6 +113,7 @@ When running with `-serve`, exposes at `/metrics`:
 | `newapi_total_requests` | Gauge | Sum of `count` in quota_data |
 | `newapi_token_tps` | Gauge | Tokens/sec from consume logs over last 60s (if ClickHouse configured) |
 | `newapi_channel_token_tps` | Gauge | Per-channel tokens/sec over last 60s (`channel_id`, `channel_name` from `channel_names`) |
+| `newapi_channel_consumption_amount` | Gauge | Per-channel cumulative consumption amount (`SUM(quota) / quota_per_unit`) from consume logs (`channel_id`, `channel_name`) |
 | `newapi_log_tokens` | Gauge | Sum of prompt+completion tokens in logs |
 | `newapi_log_quota` | Gauge | Sum of quota in logs |
 
