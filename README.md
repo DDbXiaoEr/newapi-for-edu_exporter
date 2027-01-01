@@ -170,4 +170,4 @@ make clean              # 清理构建产物和输出目录
 
 ## 许可证
 
-MIT License
+[GNU Lesser General Public License v3.0](LICENSE) (LGPL-3.0)

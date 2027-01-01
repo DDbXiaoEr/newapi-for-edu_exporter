@@ -77,4 +77,4 @@ ClickHouse consume logs (`prompt_tokens`, `completion_tokens`, `quota`, ...).
 
 ## License
 
-MIT License
+[GNU Lesser General Public License v3.0](LICENSE) (LGPL-3.0)
